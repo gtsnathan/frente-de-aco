@@ -12,8 +12,9 @@ RTS de navegador no estilo dos clássicos de estratégia dos anos 90. Construa s
 ## Estrutura
 
 ```
-public/index.html   o jogo inteiro (HTML + CSS + JS, sem dependências)
+index.html          o jogo inteiro (HTML + CSS + JS, sem dependências)
 wrangler.jsonc      configuração do Cloudflare Workers (assets estáticos)
+.assetsignore       arquivos que não vão para o site
 ```
 
 ## Publicar no Cloudflare Workers
@@ -31,7 +32,7 @@ O jogo fica em `https://frente-de-aco.<seu-subdominio>.workers.dev/`.
 
 ## Rodar localmente
 
-Basta abrir `public/index.html` no navegador, ou:
+Basta abrir `index.html` no navegador, ou:
 
 ```bash
 npx wrangler dev
