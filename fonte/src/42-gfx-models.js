@@ -102,7 +102,7 @@ function manGeo(k,f){return cached('m'+k+f+G.cfg.theme,()=>{const C=colors(f),ax
 function unitView(u){const f=G.fac[u.team],root=new THREE.Group(),v={root,f,k:u.k,legs:[],wheels:[],roll:0,recoil:0,phase:Math.random()*6,px:u.x,py:u.y,dust:0};
  const k=u.k;
  if(u.d.arm===0){const g=manGeo(k,f),b=meshes(g.body);v.body=b;b.position.y=.17;root.add(b);
-  for(const s of [-1,1]){const l=meshes(g.leg);l.position.set(0,.175,s*.048);v.legs.push(l);root.add(l)}root.scale.setScalar(1.45)}
+  for(const s of [-1,1]){const l=meshes(g.leg);l.position.set(0,.175,s*.048);v.legs.push(l);root.add(l)}root.scale.setScalar(1.45);if(!Q.all)root.traverse(o=>{o.castShadow=false})}
  else if(k==='jeep'){const g=jeepGeo(f);v.body=meshes(g.hull);root.add(v.body);v.tur=meshes(g.tur);v.tur.position.set(-.18,.55,0);root.add(v.tur);
   for(const x of [-.25,.26])for(const s of [-1,1]){const w=meshes(wheelGeo(.11,.09));w.position.set(x,.11,s*.19);v.wheels.push(w);root.add(w)}}
  else if(k==='harv'){const g=truckGeo(f);v.body=meshes(g.hull);v.load=meshes(g.load);v.tarp=meshes(g.tarp);v.body.add(v.load,v.tarp);root.add(v.body);

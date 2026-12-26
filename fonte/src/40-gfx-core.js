@@ -1,16 +1,18 @@
 /* ================= MOTOR GRÁFICO ================= */
 const QUAL={
- low:{pr:1,shadow:0,bloom:false,part:.35,grass:0,tex:1024,seg:96,lights:0,name:'Baixa'},
- medium:{pr:1.5,shadow:1024,bloom:false,part:.65,grass:0,tex:2048,seg:128,lights:0,name:'Média'},
- high:{pr:2,shadow:2048,bloom:true,part:1,grass:.45,tex:2048,seg:192,lights:3,name:'Alta'},
- ultra:{pr:2.5,shadow:4096,bloom:true,part:1.5,grass:1,tex:4096,seg:256,lights:4,name:'Ultra'}
+ low:{pr:1,all:0,shadow:0,bloom:false,part:.35,grass:0,tex:1024,seg:96,lights:0,name:'Baixa'},
+ medium:{pr:1.25,all:0,shadow:1024,bloom:false,part:.65,grass:0,tex:2048,seg:128,lights:0,name:'Média'},
+ high:{pr:1.75,all:1,shadow:2048,bloom:true,part:1,grass:.45,tex:2048,seg:192,lights:3,name:'Alta'},
+ ultra:{pr:2.5,all:1,shadow:4096,bloom:true,part:1.5,grass:1,tex:4096,seg:256,lights:4,name:'Ultra'}
 };
-const autoQ=()=>{const mem=navigator.deviceMemory||4,c=navigator.hardwareConcurrency||4;return MOBILE?(mem<=3||c<=4?'low':mem>=8&&c>=8?'high':'medium'):'high'};
-const qName=()=>CFG.q==='auto'?autoQ():CFG.q;
+const autoQ=()=>{const mem=navigator.deviceMemory||4,c=navigator.hardwareConcurrency||4;return MOBILE?(mem<=4||c<=4?'low':'medium'):'high'};
+/* se o aparelho não acompanha, o jogo baixa um degrau (só nesta sessão) */
+const QORDER=['low','medium','high','ultra'];let qDrop=0;
+const qName=()=>{const q=CFG.q==='auto'?autoQ():CFG.q;return qDrop?QORDER[Math.max(0,QORDER.indexOf(q)-qDrop)]:q};
 let Q=QUAL[qName()],resScale=1;
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance',stencil:false});
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-renderer.shadowMap.type=THREE.PCFShadowMap;renderer.info.autoReset=false;
+renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.info.autoReset=false;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x07090a);
 const PITCH=50*Math.PI/180,SP=Math.sin(PITCH),CP=Math.cos(PITCH),R2=Math.SQRT1_2;
 const camera=new THREE.OrthographicCamera(-1,1,1,-1,1,200);
@@ -76,14 +78,15 @@ function applyQuality(){
  if(Q.shadow){sun.shadow.mapSize.set(Q.shadow,Q.shadow);sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
  flashLights.forEach((l,i)=>{if(i<Q.lights)scene.add(l);else scene.remove(l)});
  if(composer){composer.dispose();bloom.dispose();composer=null}
- if(Q.bloom){const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4});composer=new EffectComposer(renderer,rt);composer.addPass(new RenderPass(scene,camera));
+ if(Q.bloom){const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:MOBILE?0:4});composer=new EffectComposer(renderer,rt);composer.addPass(new RenderPass(scene,camera));
   bloom=new UnrealBloomPass(new THREE.Vector2(4,4),.55,.45,.92);composer.addPass(bloom);composer.addPass(new OutputPass())}
  scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)});
 }
 let sizeDirty=true;
+const ovDpr=()=>Math.min(devicePixelRatio||1,MOBILE?1.5:2);
 function resize(){const W=cv.clientWidth||1,H=cv.clientHeight||1;if(!sizeDirty&&W===vw&&H===vh)return;vw=W;vh=H;sizeDirty=false;
  const pr=Math.min(devicePixelRatio||1,Q.pr)*resScale;renderer.setPixelRatio(pr);renderer.setSize(W,H,false);if(composer){composer.setPixelRatio(pr);composer.setSize(W,H)}
- const d=Math.min(devicePixelRatio||1,2);ov2.width=Math.round(W*d);ov2.height=Math.round(H*d)}
+ const d=ovDpr();ov2.width=Math.round(W*d);ov2.height=Math.round(H*d)}
 /* câmera: cam.x/cam.y são o ponto do chão (em px do jogo) no centro da tela */
 function placeCamera(){PPU=34*cam.z;const hw=vw/2/PPU,hh=vh/2/PPU,tx=cam.x/T,tz=cam.y/T;
  camera.left=-hw;camera.right=hw;camera.top=hh;camera.bottom=-hh;

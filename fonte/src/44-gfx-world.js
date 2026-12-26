@@ -31,7 +31,7 @@ function inst(geo,mat,list,shadow=true){ /* instâncias agrupadas em blocos para
  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),p=new THREE.Vector3(),sc=new THREE.Vector3(),col=new THREE.Color();
  for(const k in chunks){const L=chunks[k],im=new THREE.InstancedMesh(geo,mat,L.length);im.userData.own=false;
   L.forEach((it,i)=>{q.setFromAxisAngle(up,it.r||0);m4.compose(p.set(it.x,it.y||0,it.z),q,sc.set(it.s||1,it.sy||it.s||1,it.s||1));im.setMatrixAt(i,m4);const v=it.v??1;im.setColorAt(i,col.setRGB(v,v,v))});
-  im.castShadow=shadow&&Q.shadow>0;im.receiveShadow=true;im.computeBoundingSphere();world.add(im)}}
+  im.castShadow=shadow&&Q.shadow>0&&!!Q.all;im.receiveShadow=true;im.computeBoundingSphere();world.add(im)}}
 function propGeo(kind,th){return cached('p'+kind+th,()=>{const k=new Kit(),snow=th==='snow';
  if(kind==='pine'){k.cyl('paint','#5a3f28',.045,.07,.35,0,.17,0,7);[[.34,.45,.36],[.27,.4,.62],[.18,.36,.87]].forEach(([r,h,y],i)=>{k.cyl('paint',i%2?'#355a31':'#2b4c2a',0,r,h,0,y,0,9);if(snow)k.cyl('paint','#eef3f5',0,r*.62,h*.55,0,y+h*.25,0,9)})}
  else if(kind==='oak'){k.cyl('paint','#5a4028',.05,.085,.45,0,.22,0,7);for(const [x,y,z,r,c] of [[0,.66,0,.3,'#48702c'],[.17,.55,.08,.2,'#3d6226'],[-.16,.58,-.06,.22,'#588332'],[.02,.88,.04,.19,'#659238'],[-.04,.55,.17,.17,'#3d6226']])k.ball('paint',snow?'#dfe8e8':c,r,x,y,z,1,.85,1,1)}

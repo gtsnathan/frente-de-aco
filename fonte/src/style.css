@@ -122,3 +122,6 @@ body.menu #ov{background:linear-gradient(180deg,#07090ae6 0,#07090a55 35%,#07090
 #rot .ib{font-size:22px;opacity:.9}
 @media (orientation:portrait) and (max-width:820px){#rot{right:8px;bottom:calc(var(--sideh,210px) + 8px)}}
 @media (max-height:500px) and (orientation:landscape){#rot{right:calc(220px + env(safe-area-inset-right))}}
+
+/* celular: sem sombra de CSS sobre o 3D (pesa muito no Android) */
+@media (pointer:coarse){.hud{filter:none}.it img{filter:none}.it.lock img{filter:grayscale(1) brightness(.45)}}

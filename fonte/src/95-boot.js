@@ -15,7 +15,7 @@ function settings(back){
  <div class="row"><button class="btn" id="bk">Voltar</button></div>`);
  document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{const id=b.parentNode.dataset.g,v=b.dataset.v;CFG[id]=v==='true'?true:v==='false'?false:id==='vol'?+v:v;saveCfg();
   b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
-  if(id==='q'){applyQuality();if(G){const w=weather;GFX.buildMap(G.cfg);setWeather(w)}}
+  if(id==='q'){qDrop=0;applyQuality();if(G){const w=weather;GFX.buildMap(G.cfg);setWeather(w)}}
   if(id==='adapt'){resScale=1;sizeDirty=true}
   if(id==='weather'&&G)setWeather(baseWeather(G.cfg));
   if(id==='fps')$('#fps').hidden=!CFG.fps});
@@ -25,16 +25,18 @@ function attract(){const themes=['grass','snow','desert'],th=themes[(Math.random
  cam.x=(P[0]+1)*T;cam.y=(P[1]-2)*T;cam.z=Math.min(innerWidth,innerHeight)<600?1.1:1.55;
  for(const u of G.units)if(u.team===0)u.a=u.ta=-Math.PI/4+(Math.random()-.5)*.3;G.sel=[]}
 function demoStep(dt){const a=UNI.time.value*.11;cam.x=(P[0]+1+Math.sin(a)*3)*T;cam.y=(P[1]-2+Math.cos(a*.8)*2)*T;for(const u of G.units)if(u.d.arm===1)u.ta=u.a+Math.sin(UNI.time.value*.5+u.id)*.6}
-let last=performance.now(),fpsN=0,fpsT=0,slow=0,fast=0,stopped=false;
+let last=performance.now(),fpsN=0,fpsT=0,slow=0,fast=0,bad=0,stopped=false;
 function tick(n){if(!stopped)requestAnimationFrame(tick);
- if(n-last<14.5)return;const real=(n-last)/1000,dt=Math.min(.05,real);last=n;if(document.hidden)return;
+ if(n-last<(paused&&G?66:14.5))return;const real=(n-last)/1000,dt=Math.min(.05,real);last=n;if(document.hidden)return;
  if(G){if(G.demo)demoStep(dt);
   else if(!paused&&!G.over){for(let i=0;i<G.speed;i++)update(dt);const sp=600/cam.z*dt,h=(keys.has('d')||keys.has('arrowright'))-(keys.has('a')||keys.has('arrowleft')),v=(keys.has('s')||keys.has('arrowdown'))-(keys.has('w')||keys.has('arrowup'));if(h||v)panPx(-h*sp,-v*sp)}
   else if(G.over)update(dt*.3);
   frame3(paused?0:dt);
   if(!G.demo){G.acc.ui+=dt;if(G.acc.ui>.2){G.acc.ui=0;refreshPanel()}G.acc.mm+=dt;if(G.acc.mm>.3){G.acc.mm=0;drawMini()}}}
  fpsN++;fpsT+=real;if(fpsT>=1){const f=fpsN/fpsT;fpsN=0;fpsT=0;if(CFG.fps)$('#fps').textContent=`${Math.round(f)} FPS · ${QUAL[qName()].name} · ${Math.round(resScale*100)}% · ${renderer.info.render.calls} dc`;
-  if(CFG.adapt&&G&&!paused){slow=f<50?slow+1:0;fast=f>57?fast+1:0;if(slow>=2&&resScale>.55){resScale-=.12;sizeDirty=true;slow=0}else if(fast>=6&&resScale<1){resScale=Math.min(1,resScale+.12);sizeDirty=true;fast=0}}}}
+  if(CFG.adapt&&G&&!paused){slow=f<50?slow+1:0;fast=f>57?fast+1:0;bad=f<38&&!G.demo?bad+1:0;
+   if(bad>=4&&qName()!=='low'){qDrop++;bad=slow=fast=0;const w=weather;applyQuality();GFX.buildMap(G.cfg);setWeather(w);toast('Gráficos reduzidos para rodar mais leve')}
+   else if(slow>=2&&resScale>.6){resScale=Math.max(.6,resScale-.14);sizeDirty=true;slow=0}else if(fast>=6&&resScale<1){resScale=Math.min(1,resScale+.14);sizeDirty=true;fast=0}}}}
 /* botão voltar do Android pausa o jogo em vez de fechar */
 try{history.pushState({fda:1},'');addEventListener('popstate',()=>{history.pushState({fda:1},'');if(live())togglePause();else menu()})}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&live()&&!paused)togglePause()});

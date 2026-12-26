@@ -12,3 +12,5 @@ const MOBILE=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad/i.test
 const CFG={q:'auto',vol:1,voice:true,shake:true,fps:false,adapt:true,events:true,weather:true};
 try{Object.assign(CFG,JSON.parse(localStorage.getItem('fda2cfg')||'{}'))}catch(e){}
 const saveCfg=()=>{try{localStorage.setItem('fda2cfg',JSON.stringify(CFG))}catch(e){}};
+/* atualização de desempenho: volta todo mundo para o automático uma vez */
+if(CFG.perf!==1){CFG.perf=1;CFG.q='auto';CFG.adapt=true;saveCfg()}
