@@ -52,6 +52,7 @@ jobs:
 
           # ícone do app
           if [ -f ../icon.png ]; then
+            command -v convert > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick; }
             for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
               dir=android/app/src/main/res/mipmap-${d%:*}
               convert ../icon.png -resize ${d#*:}x${d#*:} $dir/ic_launcher.png
