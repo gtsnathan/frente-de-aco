@@ -3,7 +3,7 @@ function settings(back){
  const seg=(id,cur,opts)=>`<div class="seg" data-g="${id}">${opts.map(([v,n])=>`<button class="${String(cur)===String(v)?'on':''}" data-v="${v}">${n}</button>`).join('')}</div>`;
  const onoff=(id)=>seg(id,CFG[id],[[true,'Sim'],[false,'Não']]);
  showOv(`<h2>AJUSTES</h2><div class="cfg">
- <label>Qualidade gráfica</label>${seg('q',CFG.q,[['auto','Auto'],['low','Baixa'],['medium','Média'],['high','Alta'],['ultra','Ultra']])}
+ <label>Qualidade gráfica</label>${seg('q',CFG.q,[['auto','Auto'],['min','Mínima'],['low','Baixa'],['medium','Média'],['high','Alta'],['ultra','Ultra']])}
  <label>Resolução adaptável (busca 60 FPS)</label>${onoff('adapt')}
  <label>Volume</label>${seg('vol',CFG.vol,[[0,'0'],[.5,'50%'],[1,'100%'],[1.6,'160%']])}
  <label>Voz do rádio</label>${onoff('voice')}
@@ -29,14 +29,14 @@ let last=performance.now(),fpsN=0,fpsT=0,slow=0,fast=0,bad=0,stopped=false;
 function tick(n){if(!stopped)requestAnimationFrame(tick);
  if(n-last<(paused&&G?66:14.5))return;const real=(n-last)/1000,dt=Math.min(.05,real);last=n;if(document.hidden)return;
  if(G){if(G.demo)demoStep(dt);
-  else if(!paused&&!G.over){for(let i=0;i<G.speed;i++)update(dt);const sp=600/cam.z*dt,h=(keys.has('d')||keys.has('arrowright'))-(keys.has('a')||keys.has('arrowleft')),v=(keys.has('s')||keys.has('arrowdown'))-(keys.has('w')||keys.has('arrowup'));if(h||v)panPx(-h*sp,-v*sp)}
+  else if(!paused&&!G.over){const st=Math.min(.2,real),ns=Math.ceil(st/.05);for(let i=0;i<G.speed*ns;i++)update(st/ns);const sp=600/cam.z*dt,h=(keys.has('d')||keys.has('arrowright'))-(keys.has('a')||keys.has('arrowleft')),v=(keys.has('s')||keys.has('arrowdown'))-(keys.has('w')||keys.has('arrowup'));if(h||v)panPx(-h*sp,-v*sp)}
   else if(G.over)update(dt*.3);
   frame3(paused?0:dt);
   if(!G.demo){G.acc.ui+=dt;if(G.acc.ui>.2){G.acc.ui=0;refreshPanel()}G.acc.mm+=dt;if(G.acc.mm>.3){G.acc.mm=0;drawMini()}}}
- fpsN++;fpsT+=real;if(fpsT>=1){const f=fpsN/fpsT;fpsN=0;fpsT=0;if(CFG.fps)$('#fps').textContent=`${Math.round(f)} FPS · ${QUAL[qName()].name} · ${Math.round(resScale*100)}% · ${renderer.info.render.calls} dc`;
+ fpsN++;fpsT+=real;if(fpsT>=1){const f=fpsN/fpsT;fpsN=0;fpsT=0;if(CFG.fps)$('#fps').textContent=`${Math.round(f)} FPS · ${QUAL[qName()].name} · ${Math.round(resScale*100)}% · ${renderer.info.render.calls} dc · ${GPU.slice(0,60)}${SOFT?' (SEM ACELERAÇÃO)':''}`;
   if(CFG.adapt&&G&&!paused){slow=f<50?slow+1:0;fast=f>57?fast+1:0;bad=f<38&&!G.demo?bad+1:0;
-   if(bad>=4&&qName()!=='low'){qDrop++;bad=slow=fast=0;const w=weather;applyQuality();GFX.buildMap(G.cfg);setWeather(w);toast('Gráficos reduzidos para rodar mais leve')}
-   else if(slow>=2&&resScale>.6){resScale=Math.max(.6,resScale-.14);sizeDirty=true;slow=0}else if(fast>=6&&resScale<1){resScale=Math.min(1,resScale+.14);sizeDirty=true;fast=0}}}}
+   if(!Q.lite&&!G.demo&&((f<18&&bad>=2)||bad>=4)){const at=QORDER.indexOf(qName());qDrop+=f<18?at:1;bad=slow=fast=0;const w=weather;applyQuality();GFX.buildMap(G.cfg);setWeather(w);toast('Gráficos reduzidos para rodar mais leve')}
+   else if(slow>=2&&resScale>(Q.lite?.8:.6)){resScale=Math.max(Q.lite?.8:.6,resScale-.14);sizeDirty=true;slow=0}else if(fast>=6&&resScale<1){resScale=Math.min(1,resScale+.14);sizeDirty=true;fast=0}}}}
 /* botão voltar do Android pausa o jogo em vez de fechar */
 try{history.pushState({fda:1},'');addEventListener('popstate',()=>{history.pushState({fda:1},'');if(live())togglePause();else menu()})}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&live()&&!paused)togglePause()});

@@ -73,12 +73,12 @@ function buildWorld(cfg){disposeWorld();world=new THREE.Group();scene.add(world)
  /* vegetação, rochas, obstáculos */
  const L={pine:[],oak:[],palm:[],bush:[],rock:[],hedgehog:[],tuft:[]},r=Math.random;
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const t=terr[idx(x,y)];
-  if(t===3){const n=Q===QUAL.low?1:2;for(let k=0;k<n;k++){const it={x:x+(n>1?.28+k*.44:.5)+(r()-.5)*.25,z:y+.5+(r()-.5)*.5,r:r()*6.28,s:.75+r()*.4,v:.82+r()*.34};
+  if(t===3){const n=Q.seg<128?1:2;for(let k=0;k<n;k++){const it={x:x+(n>1?.28+k*.44:.5)+(r()-.5)*.25,z:y+.5+(r()-.5)*.5,r:r()*6.28,s:.75+r()*.4,v:.82+r()*.34};
      (th==='desert'?(r()<.25?L.palm:L.bush):th==='snow'?L.pine:(r()<.35?L.pine:L.oak)).push(it)}}
   else if(t===2){(beach&&y>=N-13?L.hedgehog:L.rock).push({x:x+.5+(r()-.5)*.3,z:y+.5+(r()-.5)*.3,r:r()*6.28,s:.8+r()*.5,v:.85+r()*.25})}
   else if(t===0&&Q.grass&&th!=='snow'&&!(beach&&y>=N-13)){for(let k=0;k<2;k++)if(r()<Q.grass*(th==='desert'?.08:.6))L.tuft.push({x:x+r(),z:y+r(),r:r()*6,s:1+r()*.9,v:.85+r()*.4})}}
  /* moldura de floresta fora do mapa */
- for(let i=0;i<(Q===QUAL.low?700:1700);i++){const x=-14+r()*(N+28),z=-14+r()*(N+28);if(x>-.6&&x<N+.6&&z>-.6&&z<N+.6)continue;(th==='desert'?L.bush:th==='snow'?L.pine:(r()<.5?L.pine:L.oak)).push({x,z,y:-.5,r:r()*6,s:1+r()*.8,v:.7+r()*.3})}
+ for(let i=0;i<(Q.lite?250:Q===QUAL.low?700:1700);i++){const x=-14+r()*(N+28),z=-14+r()*(N+28);if(x>-.6&&x<N+.6&&z>-.6&&z<N+.6)continue;(th==='desert'?L.bush:th==='snow'?L.pine:(r()<.5?L.pine:L.oak)).push({x,z,y:-.5,r:r()*6,s:1+r()*.8,v:.7+r()*.3})}
  for(const k in L)if(L[k].length)inst(propGeo(k,th),k==='rock'||k==='hedgehog'?plainMat:leafMat,L[k],k!=='tuft');
  /* caixas de suprimento */
  const cg=cached('orec',()=>{const k=new Kit();k.box('paint','#b0814a',.3,.24,.3,0,.12,0).box('paint','#6e4c28',.32,.035,.32,0,.06,0).box('paint','#6e4c28',.32,.035,.32,0,.19,0).box('paint','#d8b25a',.2,.012,.07,0,.246,0).cyl('paint','#4f6034',.09,.09,.24,.26,.12,.12,10).cyl('paint','#2c3620',.095,.095,.02,.26,.19,.12,10);return k.geo().paint});

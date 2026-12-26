@@ -101,7 +101,7 @@ function frame3(dt){if(!G)return;resize();frameN++;UNI.time.value+=dt;stepYaw();
  if((oreT-=dt)<=0){oreT=.5;updOre()}
  if(waterTex){waterTex.offset.x+=dt*.012;waterTex.offset.y+=dt*.02}
  stepShots();syncWells(dt,UNI.time.value);stepBirds(dt,UNI.time.value);stepCorpses(dt);stepEvents(dt);stepFx(dt);stepWeather(dt);syncGhost();
- renderer.info.reset();if(Q.shadow&&(Q===QUAL.ultra||frameN&1||!sun.shadow.map))renderer.shadowMap.needsUpdate=true;if(composer)composer.render(dt);else renderer.render(scene,camera);drawOverlay()}
+ liteSweep();renderer.info.reset();if(Q.shadow&&(Q===QUAL.ultra||frameN&1||!sun.shadow.map))renderer.shadowMap.needsUpdate=true;if(composer)composer.render(dt);else renderer.render(scene,camera);drawOverlay()}
 /* retratos das unidades e estruturas para o painel */
 let pR=null,pS=null,pC=null;const icons={};
 function portrait(k,f){const key=k+f;if(icons[key])return icons[key];

@@ -1,23 +1,27 @@
 /* ================= MOTOR GRÁFICO ================= */
 const QUAL={
+ min:{pr:.8,all:0,shadow:0,bloom:false,part:.2,grass:0,tex:1024,seg:64,lights:0,lite:1,name:'Mínima'},
  low:{pr:1,all:0,shadow:0,bloom:false,part:.35,grass:0,tex:1024,seg:96,lights:0,name:'Baixa'},
  medium:{pr:1.25,all:0,shadow:1024,bloom:false,part:.65,grass:0,tex:2048,seg:128,lights:0,name:'Média'},
  high:{pr:1.75,all:1,shadow:2048,bloom:true,part:1,grass:.45,tex:2048,seg:192,lights:3,name:'Alta'},
  ultra:{pr:2.5,all:1,shadow:4096,bloom:true,part:1.5,grass:1,tex:4096,seg:256,lights:4,name:'Ultra'}
 };
-const autoQ=()=>{const mem=navigator.deviceMemory||4,c=navigator.hardwareConcurrency||4;return MOBILE?(mem<=4||c<=4?'low':'medium'):'high'};
+const autoQ=()=>{if(SOFT)return 'min';const mem=navigator.deviceMemory||4,c=navigator.hardwareConcurrency||4;return MOBILE?(mem<=4||c<=4?'low':'medium'):'medium'};
 /* se o aparelho não acompanha, o jogo baixa um degrau (só nesta sessão) */
-const QORDER=['low','medium','high','ultra'];let qDrop=0;
+const QORDER=['min','low','medium','high','ultra'];let qDrop=0;
 const qName=()=>{const q=CFG.q==='auto'?autoQ():CFG.q;return qDrop?QORDER[Math.max(0,QORDER.indexOf(q)-qDrop)]:q};
-let Q=QUAL[qName()],resScale=1;
-const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance',stencil:false});
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:!MOBILE,powerPreference:'high-performance',stencil:false});
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.info.autoReset=false;
+renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
+/* nome do chip gráfico: sem aceleração o WebGL roda no processador e fica muito lento */
+function gpuName(){try{const gl=renderer.getContext(),e=gl.getExtension('WEBGL_debug_renderer_info');return String(gl.getParameter(e?e.UNMASKED_RENDERER_WEBGL:gl.RENDERER))}catch(e){return ''}}
+const GPU=gpuName(),SOFT=/swiftshader|llvmpipe|softpipe|software|basic render/i.test(GPU);
+let Q=QUAL[qName()],resScale=1;renderer.info.autoReset=false;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x07090a);
 const PITCH=50*Math.PI/180,SP=Math.sin(PITCH),CP=Math.cos(PITCH),R2=Math.SQRT1_2;
 const camera=new THREE.OrthographicCamera(-1,1,1,-1,1,200);
 const FWD=new THREE.Vector3(R2,0,-R2),RGT=new THREE.Vector3(R2,0,R2);
-const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.35;
+const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.35;const ENV=scene.environment;
 const hemi=new THREE.HemisphereLight(0xcfe0ff,0x5a4a32,.9);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff0d8,2.4);scene.add(sun,sun.target);
 const SUNDIR=new THREE.Vector3(-.62,.66,.18).normalize();
@@ -32,6 +36,21 @@ const fogData=new Uint8Array(N*N*4),fogTex=new THREE.DataTexture(fogData,N,N,THR
 fogTex.magFilter=fogTex.minFilter=THREE.LinearFilter;fogTex.needsUpdate=true;
 function updateFog(){const all=enemyBare()||G.demo;for(let y=0;y<N;y++)for(let x=0;x<N;x++){let s=0;if(all)s=9;else for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const X=clamp(x+a,0,N-1),Y=clamp(y+b,0,N-1);s+=explored[Y*N+X]}
   const i=(y*N+x)*4;fogData[i]=Math.round(s/9*255);fogData[i+3]=255}fogTex.needsUpdate=true;fogDirty=false}
+/* modo Mínima: troca o material realista (caro por pixel) por um simples */
+const liteCache=new WeakMap();
+function liteOf(m){if(!m.isMeshStandardMaterial)return m;let l=liteCache.get(m);
+ if(!l){l=new THREE.MeshLambertMaterial({map:m.map,vertexColors:m.vertexColors,side:m.side,emissiveIntensity:m.emissiveIntensity});l.color=m.color;l.emissive=m.emissive;l.userData.full=m;
+  l.onBeforeCompile=sh=>{sh.uniforms.uFog={value:fogTex};
+   sh.vertexShader='varying vec2 vFogP;\n'+sh.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+   { vec4 wp=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wp=instanceMatrix*wp;\n#endif
+     vFogP=(modelMatrix*wp).xz; }`);
+   sh.fragmentShader='varying vec2 vFogP;uniform sampler2D uFog;\n'+sh.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
+   gl_FragColor.rgb*=1.35*smoothstep(.05,.85,texture2D(uFog,clamp(vFogP/64.,.008,.992)).r);`)};
+  l.customProgramCacheKey=()=>'foglite';liteCache.set(m,l)}
+ return l}
+let liteOn=false;
+function liteSweep(){const on=!!Q.lite;if(!on&&!liteOn)return;liteOn=on;
+ scene.traverse(o=>{const m=o.material;if(!m||Array.isArray(m))return;if(on){if(m.isMeshStandardMaterial)o.material=liteOf(m)}else if(m.userData.full)o.material=m.userData.full})}
 function patch(mat,sway){
  mat.onBeforeCompile=sh=>{sh.uniforms.uFog={value:fogTex};sh.uniforms.uCloud={value:cloudTex};sh.uniforms.uCloudK=UNI.cloud;sh.uniforms.uTime=UNI.time;sh.uniforms.uWind=UNI.wind;
   sh.vertexShader='varying vec2 vFogP;uniform float uTime;uniform float uWind;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+(sway?`
@@ -73,7 +92,7 @@ MAT.metal=stdMat({roughness:.42,metalness:.65});
 MAT.glow=patch(new THREE.MeshStandardMaterial({color:0x222222,emissive:0xffc46a,emissiveIntensity:2.2}));
 const trackCanvas=canvasOf(64,(g,n)=>{g.fillStyle='#4a4844';g.fillRect(0,0,n,n);for(let x=0;x<n;x+=16){g.fillStyle='#16150f';g.fillRect(x,0,6,n);g.fillStyle='#8a867c';g.fillRect(x+7,4,6,n-8)}});
 function applyQuality(){
- Q=QUAL[qName()];resScale=1;sizeDirty=true;
+ Q=QUAL[qName()];resScale=1;sizeDirty=true;scene.environment=Q.lite?null:ENV;
  renderer.shadowMap.enabled=Q.shadow>0;sun.castShadow=Q.shadow>0;
  if(Q.shadow){sun.shadow.mapSize.set(Q.shadow,Q.shadow);sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
  flashLights.forEach((l,i)=>{if(i<Q.lights)scene.add(l);else scene.remove(l)});
