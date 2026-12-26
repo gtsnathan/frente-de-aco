@@ -8,12 +8,12 @@ function zoomAt(sx,sy,f){const w=toW(sx,sy);cam.z=clamp(cam.z*f,.6,2.4);const n=
 const live=()=>G&&!G.over&&!G.demo;
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{if(!live())return;initAudio();try{cv.setPointerCapture(e.pointerId)}catch(_){}const p=rel(e);ptrs.set(e.pointerId,{x:p.x,y:p.y});
- if(ptrs.size===2){const [a,b]=[...ptrs.values()];gest={mode:'pinch',d:Math.hypot(a.x-b.x,a.y-b.y),cx:(a.x+b.x)/2,cy:(a.y+b.y)/2}}
+ if(ptrs.size===2){const [a,b]=[...ptrs.values()];gest={mode:'pinch',ang:Math.atan2(b.y-a.y,b.x-a.x),d:Math.hypot(a.x-b.x,a.y-b.y),cx:(a.x+b.x)/2,cy:(a.y+b.y)/2}}
  else if(ptrs.size===1)gest={mode:'tap',id:e.pointerId,sx:p.x,sy:p.y,cx:p.x,cy:p.y,btn:e.button,mouse:e.pointerType==='mouse'}});
 cv.addEventListener('pointermove',e=>{if(!live())return;const p=rel(e);
  if(e.pointerType==='mouse'&&G.placing&&!ptrs.size){const w=toW(p.x,p.y),d=BD[G.placing];G.ghost=[Math.floor(w.x/T-d.w/2+.5),Math.floor(w.y/T-d.h/2+.5)]}
  if(!ptrs.has(e.pointerId))return;const pr=ptrs.get(e.pointerId),dx=p.x-pr.x,dy=p.y-pr.y;pr.x=p.x;pr.y=p.y;if(!gest)return;
- if(gest.mode==='pinch'&&ptrs.size>=2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;panPx(cx-gest.cx,cy-gest.cy);if(gest.d>0&&d>0)zoomAt(cx,cy,d/gest.d);gest.d=d;gest.cx=cx;gest.cy=cy;return}
+ if(gest.mode==='pinch'&&ptrs.size>=2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;panPx(cx-gest.cx,cy-gest.cy);if(gest.d>0&&d>0)zoomAt(cx,cy,d/gest.d);gest.d=d;gest.cx=cx;gest.cy=cy;const an=Math.atan2(b.y-a.y,b.x-a.x),tw=angD(gest.ang,an);if(Math.abs(tw)>.42){rotateCam(tw>0?-1:1);gest.ang=an}return}
  if(gest.id!==e.pointerId)return;gest.cx=p.x;gest.cy=p.y;
  if(gest.mode==='tap'&&Math.hypot(p.x-gest.sx,p.y-gest.sy)>(gest.mouse?6:11))gest.mode=gest.mouse?(gest.btn===0?'box':'pan'):(G.boxMode?'box':'pan');
  if(gest.mode==='pan')panPx(dx,dy)});
@@ -48,7 +48,7 @@ function tap(sx,sy,mouse,right){const t=now(),{x:wx,y:wy}=toW(sx,sy);
  if(!mouse||!right){G.sel=[];refreshPanel()}}
 /* minimapa: girado 45° para coincidir com a câmera */
 $('#mm').addEventListener('pointerdown',e=>{if(!live())return;const r=mm.getBoundingClientRect();
- const go=ev=>{const X=(ev.clientX-r.left)/r.width*N,Y=(ev.clientY-r.top)/r.height*N-N/2;center((X-Y)/2*T,(X+Y)/2*T)};go(e);
+ const go=ev=>{const U=((ev.clientX-r.left)/r.width-.5)*N/R2,V=((ev.clientY-r.top)/r.height-.5)*N/R2;center((N/2+U*RGT.x-V*FWD.x)*T,(N/2+U*RGT.z-V*FWD.z)*T)};go(e);
  const up=()=>{removeEventListener('pointermove',go);removeEventListener('pointerup',up)};addEventListener('pointermove',go);addEventListener('pointerup',up)});
 const mmOff=document.createElement('canvas');mmOff.width=mmOff.height=N;const mmo=mmOff.getContext('2d'),mmImg=mmo.createImageData(N,N);
 function drawMini(){const radar=G.blds.some(b=>b.team===0&&b.k==='rad')&&G.teams[0].use<=G.teams[0].pw;$('#noradar').style.display=radar?'none':'grid';if(!radar)return;
@@ -57,12 +57,13 @@ function drawMini(){const radar=G.blds.some(b=>b.team===0&&b.k==='rad')&&G.teams
  for(const b of G.blds)if(visP(b))for(let y=b.ty;y<b.ty+b.h;y++)for(let x=b.tx;x<b.tx+b.w;x++)put(x,y,col[b.team]);
  for(const u of G.units)if(visP(u)){const x=u.x/T|0,y=u.y/T|0,c=u.team?[255,120,100]:[190,225,255];put(x,y,c);put(x+1,y,c);put(x,y+1,c)}
  mmo.putImageData(mmImg,0,0);const c=mctx,S=mm.width/N;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,mm.width,mm.height);c.imageSmoothingEnabled=false;
- c.setTransform(S*.5,-S*.5,S*.5,S*.5,0,S*N/2);c.drawImage(mmOff,0,0);
+ {const k=S*R2,a=RGT.x*k,b=-FWD.x*k,d=RGT.z*k,f=-FWD.z*k;c.setTransform(a,b,d,f,mm.width/2-(a+d)*N/2,mm.height/2-(b+f)*N/2)}c.drawImage(mmOff,0,0);
  c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();[[0,0],[vw,0],[vw,vh],[0,vh]].forEach(([a,b],i)=>{const w=toW(a,b);c[i?'lineTo':'moveTo'](w.x/T,w.y/T)});c.closePath();c.stroke();
+ for(const w of G.wells){if(!explored[idx(w.tx,w.ty)])continue;c.fillStyle=w.owner<0?'#f3d37a':w.owner?'#ff5040':'#6eaaff';c.fillRect(w.tx-1,w.ty-1,3,3)}
  for(const m of G.marks)if(m.big){c.strokeStyle=m.c;c.beginPath();c.arc(m.x/T,m.y/T,2+m.t*4,0,7);c.stroke()}}
 const keys=new Set();
 addEventListener('keydown',e=>{if(!live())return;const k=e.key.toLowerCase();keys.add(k);
  if(k==='escape'){if(paused)togglePause();else if(G.placing)G.placing=null;else{G.sel=[];G.amove=false}refreshPanel()}
- if(k==='p')togglePause();if(k==='h')center(P[0]*T,P[1]*T);if(k==='q')$('#aAm').click();if(k==='x')$('#aStop').click();if(k==='e')$('#aAll').click();if(k==='f')$('#bSpd').click()});
+ if(k==='p')togglePause();if(k==='h')center(P[0]*T,P[1]*T);if(k==='g')$('#aAm').click();if(k==='q')rotateCam(-1);if(k==='e')rotateCam(1);if(k==='x')$('#aStop').click();if(k==='t')$('#aAll').click();if(k==='f')$('#bSpd').click()});
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 addEventListener('resize',()=>{sizeDirty=true;if(G)clampCam()});

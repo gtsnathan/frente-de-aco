@@ -1,5 +1,12 @@
 /* ================= TERRENO E CENÁRIO ================= */
-let world=null,waterTex=null,oreMesh=null,oreSig=-1;
+let world=null,waterTex=null,oreMesh=null,oreSig=-1,shoreTex=null;
+function foam(m){const base=m.onBeforeCompile;m.onBeforeCompile=sh=>{base(sh);sh.uniforms.uShore={value:shoreTex};
+  sh.fragmentShader='uniform sampler2D uShore;\n'+sh.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
+  { float d=texture2D(uShore,vFogP/64.).r;float wob=sin(vFogP.x*5.3+uTime*1.6)*.05+sin(vFogP.y*4.1-uTime*1.3)*.05;
+    float edge=1.-smoothstep(.5,.78,d+wob);float line=smoothstep(.55,1.,sin((d+wob)*26.-uTime*2.2))*(1.-smoothstep(.62,.93,d));
+    float fo=clamp(edge*.75+line*.45,0.,1.)*step(.02,d);float fv=texture2D(uFog,clamp(vFogP/64.,.008,.992)).r;
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.86,.93,.95)*smoothstep(.05,.85,fv),fo*.8);gl_FragColor.rgb+=vec3(.05,.09,.11)*(1.-d)*fv; }`)};
+ m.customProgramCacheKey=()=>'fogfoam'}
 const PALT={grass:{g:['#4d6b2c','#5d7b33','#6f8a3a','#43602a'],dirt:'#8a6a45',sand:'#cbb483',bed:'#4f5a44',out:'#33471f',water:0x2b6076},
  snow:{g:['#dfe6ec','#cfd9e2','#eef2f5','#c6d1db'],dirt:'#9a8877',sand:'#d8dbdd',bed:'#5d7784',out:'#aeb9c3',water:0x4a7488},
  desert:{g:['#c9a262','#d3ae6e','#bd9455','#dcbb7c'],dirt:'#a7774a',sand:'#e0c68e',bed:'#8a7a54',out:'#a58552',water:0x2f7480}};
@@ -55,7 +62,10 @@ function buildWorld(cfg){disposeWorld();world=new THREE.Group();scene.add(world)
  /* água */
  let hasW=false;for(let i=0;i<N*N;i++)if(terr[i]===1||terr[i]===4){hasW=true;break}
  if(hasW){waterTex=texOf(normalFrom(canvasOf(256,(c,n)=>{c.fillStyle='#808080';c.fillRect(0,0,n,n);blotch(c,n,90,'rgba(255,255,255,.3)',6,22);blotch(c,n,90,'rgba(0,0,0,.3)',6,22)}),2.5));waterTex.repeat.set(16,16);
-  const w=new THREE.PlaneGeometry(N,N);w.rotateX(-Math.PI/2);own(new THREE.Mesh(w,patch(new THREE.MeshStandardMaterial({color:P_.water,roughness:.12,metalness:.35,transparent:true,opacity:.8,normalMap:waterTex,normalScale:new THREE.Vector2(.6,.6)})))).position.set(N/2,-.14,N/2)}else waterTex=null;
+  /* espuma nas margens: máscara da água lida no shader */
+  const sd=new Uint8Array(N*N*4);for(let i=0;i<N*N;i++){sd[i*4]=terr[i]===1||terr[i]===4?255:0;sd[i*4+3]=255}
+  if(shoreTex)shoreTex.dispose();shoreTex=new THREE.DataTexture(sd,N,N,THREE.RGBAFormat);shoreTex.magFilter=shoreTex.minFilter=THREE.LinearFilter;shoreTex.needsUpdate=true;
+  const w=new THREE.PlaneGeometry(N,N);w.rotateX(-Math.PI/2);own(new THREE.Mesh(w,patch(new THREE.MeshStandardMaterial({color:P_.water,roughness:.12,metalness:.35,transparent:true,opacity:.8,normalMap:waterTex,normalScale:new THREE.Vector2(.6,.6)})))).position.set(N/2,-.14,N/2);foam(world.children[world.children.length-1].material)}else waterTex=null;
  /* pontes */
  const planks=[],posts=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(terr[idx(x,y)]===4){planks.push({x:x+.5,z:y+.5,y:-.03,v:.85+Math.random()*.25});for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])if(inb(x+dx,y+dy)&&terr[idx(x+dx,y+dy)]===1)posts.push({x:x+.5+dx*.47,z:y+.5+dy*.47,y:.1})}
  if(planks.length){inst(cached('plank',()=>{const k=new Kit();for(let i=0;i<4;i++)k.box('paint',i%2?'#8a673c':'#765731',1.04,.07,.245,0,0,-.375+i*.25);return k.geo().paint}),plainMat,planks,false);

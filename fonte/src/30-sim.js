@@ -15,7 +15,7 @@ function newGame(cfg,diff){
  for(const [pt,comp] of (pl.groups||[]))spawnGroup(0,comp,absP?pt:[P[0]+pt[0],P[1]+pt[1]]);
  for(const [pt,comp] of (en.groups||[]))spawnGroup(1,comp,(en.rel&&Math.abs(pt[0])<15&&Math.abs(pt[1])<15)?[E[0]+pt[0],E[1]+pt[1]]:pt);
  if(cfg.skirm){spawnGroup(0,[['mt',2],['inf',3]],[P[0]+3,P[1]-4]);spawnGroup(1,[['mt',2],['inf',3]],[E[0]-3,E[1]+4])}
- $('#toast').innerHTML='';cam.z=Math.min(innerWidth,innerHeight)<600?1.05:1.3;center(P[0]*T,(P[1]-1)*T);reveal();GFX.buildMap(cfg);evInit();paused=false;
+ $('#toast').innerHTML='';cam.z=Math.min(innerWidth,innerHeight)<600?1.05:1.3;center(P[0]*T,(P[1]-1)*T);reveal();initWells(cfg);GFX.buildMap(cfg);evInit();paused=false;
  if(G.demo)return;tab='s';buildPanel();
  const g0=G;setTimeout(()=>{if(G===g0)say(cfg.player.cy?'Comandante, organize a base':'Comandante, avançar!')},700);
 }
@@ -206,7 +206,7 @@ function aiTick(){const t=G.teams[1],A=G.ai,C=G.cfg.enemy.ai,my=G.blds.filter(b=
   if(t.cr>(t.q.s?300:100)&&armyN<[10,16,22][G.diff]){
    if(has(1,'bar')&&t.q.inf.length<2){const meds=G.units.filter(u=>u.team===1&&u.k==='med').length,r=Math.random();queueUnit(1,r<.5?'inf':r<.85||meds>=2?'at':'med')}
    if(has(1,'fac')&&t.q.veh.length<2){const o=[['mt',4],['jeep',1.5]];if(has(1,'rad'))o.push(['hv',2.5],['art',1.2]);let r=Math.random()*o.reduce((a,b)=>a+b[1],0);for(const [k,w] of o){if((r-=w)<=0){queueUnit(1,k);break}}}}}
- const army=G.units.filter(u=>u.team===1&&!u.dead&&u.k!=='harv'),home=army.filter(u=>!u.wave);
+ const army=G.units.filter(u=>u.team===1&&!u.dead&&u.k!=='harv'),home=army.filter(u=>!u.wave&&!u.job);aiWells();
  const cy=my.find(b=>b.k==='cy')||my[0];
  if(A.lastAtk&&!A.lastAtk.dead&&G.t-A.lastAtkT<6){for(const u of home)if(u.d.wpn&&u.tgt!==A.lastAtk&&Math.hypot(u.x-A.lastAtk.x,u.y-A.lastAtk.y)<16*T)cmdAttack(u,A.lastAtk)}
  else if(cy&&C.waves){const rally=[clamp(cy.tx+Math.sign(P[0]-cy.tx)*4,1,N-2),clamp(cy.ty+Math.sign(P[1]-cy.ty)*6,1,N-2)];const idle=home.filter(u=>u.cmd==='idle'&&!u.tgt&&Math.hypot(u.x/T-rally[0],u.y/T-rally[1])>5);if(idle.length)groupMove(idle,rally[0],rally[1],true)}
@@ -236,7 +236,7 @@ function update(dt){G.t+=dt;const A=G.acc,C=G.cfg;
  G.sel=G.sel.filter(e=>!e.dead);
  const ev=C.events;while(ev&&G.evI<ev.length&&G.t>=ev[G.evI].t){const e=ev[G.evI++],at=e.at==='P'?[P[0],P[1]-2]:e.at;const us=spawnGroup(0,e.units,at);if(C.layout==='beach')groupMove(us,at[0],at[1]-3,false);say(e.msg);G.marks.push({x:at[0]*T,y:at[1]*T,t:0,c:'#7cf08a',big:1})}
  if(C.waves&&G.t>=G.wvT&&!G.over){G.wvT=G.t+C.waves.every[G.diff];scriptWave()}
- evTick(dt);
+ evTick(dt);updWells(dt);
  if((A.rev+=dt)>.25){A.rev=0;reveal()}
  if((A.ai+=dt)>.5){A.ai=0;aiTick()}
  if((A.ore+=dt)>2.5){A.ore=0;for(let i=0;i<N*N;i++)if(oreCap[i]&&ore[i]<oreCap[i])ore[i]=Math.min(oreCap[i],ore[i]+(ore[i]?6:(Math.random()<.04?20:0)))}

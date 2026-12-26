@@ -61,7 +61,7 @@ function plane(x,y,team){const C=colors(G.fac[team]),k=new Kit();k.cyl('paint',C
  const o=meshes(k.geo());scene.add(o);planes.push({o,t:0,x:x/T,z:y/T})}
 function warn(x,y,r,dur){const o=new THREE.Mesh(ringGeo,flat(0xff3020,.9,false));o.position.set(x/T,.06,y/T);o.scale.setScalar(r/T);o.renderOrder=9;scene.add(o);warns.push({o,t:0,dur,r:r/T})}
 function stepEvents(dt){for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.t+=dt;const a=Math.min(1,d.t/d.dur);d.o.position.y=7*(1-a);d.o.rotation.z=Math.sin(d.t*2.2)*.12*(1-a);if(a>=1){scene.remove(d.o);drops.splice(i,1)}}
- for(let i=planes.length-1;i>=0;i--){const p=planes[i];p.t+=dt;const s=(p.t-1.6)*8;p.o.position.set(p.x+FWD.x*s,5.5,p.z+FWD.z*s);p.o.rotation.y=Math.PI/4;p.o.rotation.x=Math.sin(p.t)*.06;if(p.t>5){scene.remove(p.o);p.o.traverse(m=>{if(m.geometry)m.geometry.dispose()});planes.splice(i,1)}}
+ for(let i=planes.length-1;i>=0;i--){const p=planes[i];p.t+=dt;const s=(p.t-1.6)*8;p.o.position.set(p.x+FWD.x*s,5.5,p.z+FWD.z*s);p.o.rotation.y=-yaw;p.o.rotation.x=Math.sin(p.t)*.06;if(p.t>5){scene.remove(p.o);p.o.traverse(m=>{if(m.geometry)m.geometry.dispose()});planes.splice(i,1)}}
  for(let i=warns.length-1;i>=0;i--){const w=warns[i];w.t+=dt;w.o.scale.setScalar(w.r*(1+.08*Math.sin(w.t*10)));w.o.material.opacity=.5+.4*Math.sin(w.t*10);if(w.t>w.dur){scene.remove(w.o);w.o.material.dispose();warns.splice(i,1)}}}
 /* rótulos 2D: vida, caixa de seleção, marcas */
 const ctx=ov2.getContext('2d');
@@ -69,6 +69,7 @@ function hpBar(x,y,w,f){ctx.fillStyle='#000b';ctx.fillRect(x-1.5,y-1.5,w+3,7);ct
 const unitH=u=>u.d.arm===0?.85:u.k==='jeep'||u.k==='harv'?.75:.7;
 function drawOverlay(){const d=Math.min(devicePixelRatio||1,2);ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,vw,vh);if(!G||G.demo)return;const z=cam.z;
  const bar=e=>{if(e.kind==='b'){const [x,y]=toS(e.x,e.y,1.3),w=e.w*26*z;hpBar(x-w/2,y,w,e.hp/e.max)}else{const [x,y]=toS(e.x,e.y,unitH(e)),w=(e.d.arm?30:20)*z;hpBar(x-w/2,y-4,w,e.hp/e.max);if(e.k==='harv'&&e.cargo){ctx.fillStyle='#f3d37a';ctx.fillRect(x-w/2,y+2,w*e.cargo/500,2)}}};
+ drawWellBars();
  for(const e of G.sel)bar(e);
  for(const e of [...G.units,...G.blds])if(e.hp<e.max&&G.t-e.hitT<4&&visP(e)&&!G.sel.includes(e))bar(e);
  const s1=G.sel.length===1&&G.sel[0].kind==='b'?G.sel[0]:null;
@@ -84,7 +85,7 @@ function syncGhost(){const k=G.placing;if(!k||!G.ghost){if(ghost.o){scene.remove
   if(d.wpn){const r=new THREE.Mesh(new THREE.RingGeometry(.985,1,64).rotateX(-Math.PI/2),flat(0xffffff,.5,false));r.scale.setScalar(WD[d.wpn].rng);r.position.y=.05;o.add(r)}ghost.o=o;ghost.k=k;scene.add(o)}
  const [gx,gy]=G.ghost,ok=canPlace(0,k,gx,gy);ghost.o.position.set(gx+d.w/2,0,gy+d.h/2);ghost.mat.color.set(ok?0x70ff90:0xff5548);ghost.tiles.material.color.set(ok?0x40d860:0xf04030)}
 let oreT=0;
-function frame3(dt){if(!G)return;resize();UNI.time.value+=dt;placeCamera();
+function frame3(dt){if(!G)return;resize();UNI.time.value+=dt;stepYaw();placeCamera();
  for(const u of G.units)if(!u.dead)syncUnit(u,dt,UNI.time.value);
  for(const b of G.blds)if(!b.dead)syncBld(b,dt,UNI.time.value);
  const alive=new Set();for(const u of G.units)alive.add(u.id);for(const b of G.blds)alive.add(b.id);
@@ -98,7 +99,7 @@ function frame3(dt){if(!G)return;resize();UNI.time.value+=dt;placeCamera();
  if(fogDirty)updateFog();
  if((oreT-=dt)<=0){oreT=.5;updOre()}
  if(waterTex){waterTex.offset.x+=dt*.012;waterTex.offset.y+=dt*.02}
- stepShots();stepCorpses(dt);stepEvents(dt);stepFx(dt);stepWeather(dt);syncGhost();
+ stepShots();syncWells(dt,UNI.time.value);stepBirds(dt,UNI.time.value);stepCorpses(dt);stepEvents(dt);stepFx(dt);stepWeather(dt);syncGhost();
  renderer.info.reset();if(composer)composer.render(dt);else renderer.render(scene,camera);drawOverlay()}
 /* retratos das unidades e estruturas para o painel */
 let pR=null,pS=null,pC=null;const icons={};

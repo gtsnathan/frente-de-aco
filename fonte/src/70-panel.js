@@ -11,7 +11,7 @@ function refreshPanel(){if(!G)return;const t=G.teams[0];
   el.classList.toggle('ready',ready);el.classList.toggle('hold',hold);el.querySelector('.prog').style.width=(ready?100:p*100)+'%';el.querySelector('.st').textContent=lock?'':st;el.title=lock?lockMsg(0,k):''}
  $('#cr').textContent=Math.floor(t.cr);const f=t.pw?Math.min(1,t.use/t.pw):1;$('#pwu').style.width=(f*100)+'%';$('#pwu').style.background=t.use>t.pw?'#e0402c':f>.8?'#e0b32c':'#5fc46a';$('#pwt').textContent=`Energia ${t.use}/${t.pw}`;
  const s=G.sel;$('#selinfo').textContent=s.length?(s.length===1?nm(0,s[0].k)+' · '+Math.ceil(s[0].hp)+'/'+s[0].max:s.length+' unidades'):'';
- $('#threat').textContent='Ameaça '+G.threat;
+ $('#threat').textContent='Ameaça '+G.threat+(G.wells.length?` · Petróleo ${G.wells.filter(w=>w.owner===0).length}/${G.wells.length}`:'');
  const C=G.cfg,eb=G.blds.filter(b=>b.team===1).length;
  $('#objt').textContent=C.win==='survive'?`Resista: ${fmt(Math.max(0,C.time-G.t))}`:C.win==='destroyB'?`Destrua as estruturas inimigas: ${eb} restantes`:`Elimine o inimigo: ${eb} estruturas, ${G.units.filter(u=>u.team===1).length} tropas`;
  const bsel=s.length===1&&s[0].kind==='b'&&s[0].team===0;
@@ -40,4 +40,5 @@ $('#aRep').onclick=()=>{if(!G)return;const b=G.sel[0];if(b&&b.kind==='b'){if(b.h
 $('#aSell').onclick=()=>{if(!G)return;const b=G.sel[0];if(!b||b.kind!=='b')return;if(now()-G.sellArm>2500){G.sellArm=now();toast('Toque de novo para vender');refreshPanel();return}
  G.sellArm=0;const v=Math.floor((BD[b.k].cost||1000)*.5*b.hp/b.max);G.teams[0].cr+=v;b.dead=true;for(let y=b.ty;y<b.ty+b.h;y++)for(let x=b.tx;x<b.tx+b.w;x++)bocc[idx(x,y)]=0;calcPower(0);
  spawnGroup(0,[['inf',1]],[b.tx,b.ty+b.h]);toast('Vendido por $'+v);G.sel=[];sfx('ready');refreshPanel()};
+$('#bRotL').onclick=()=>rotateCam(-1);$('#bRotR').onclick=()=>rotateCam(1);
 $('#aCancel').onclick=()=>{if(!G)return;G.placing=null;G.ghost=null;refreshPanel()};

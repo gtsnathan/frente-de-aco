@@ -5,7 +5,7 @@ const QUAL={
  high:{pr:2,shadow:2048,bloom:true,part:1,grass:.45,tex:2048,seg:192,lights:3,name:'Alta'},
  ultra:{pr:2.5,shadow:4096,bloom:true,part:1.5,grass:1,tex:4096,seg:256,lights:4,name:'Ultra'}
 };
-const autoQ=()=>{const mem=navigator.deviceMemory||4,c=navigator.hardwareConcurrency||4;return MOBILE?(mem<=3||c<=4?'low':'medium'):'high'};
+const autoQ=()=>{const mem=navigator.deviceMemory||4,c=navigator.hardwareConcurrency||4;return MOBILE?(mem<=3||c<=4?'low':mem>=8&&c>=8?'high':'medium'):'high'};
 const qName=()=>CFG.q==='auto'?autoQ():CFG.q;
 let Q=QUAL[qName()],resScale=1;
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance',stencil:false});
@@ -21,22 +21,27 @@ const sun=new THREE.DirectionalLight(0xfff0d8,2.4);scene.add(sun,sun.target);
 const SUNDIR=new THREE.Vector3(-.62,.66,.18).normalize();
 const flashLights=Array.from({length:4},()=>{const l=new THREE.PointLight(0xffa64a,0,7,1.6);l.position.y=-50;return l});
 let composer=null,bloom=null,vw=1,vh=1,PPU=34,shake=0;
-const UNI={time:{value:0},wind:{value:1}};
+const UNI={time:{value:0},wind:{value:1},cloud:{value:.22}};
+const cloudTex=(()=>{const n=128,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,n,n);
+ for(let i=0;i<34;i++){const x=Math.random()*n,y=Math.random()*n,r=8+Math.random()*20;for(const ox of [-n,0,n])for(const oy of [-n,0,n]){const gr=g.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,r);gr.addColorStop(0,'rgba(255,255,255,.6)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(x+ox-r,y+oy-r,2*r,2*r)}}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})();
 /* névoa de guerra */
 const fogData=new Uint8Array(N*N*4),fogTex=new THREE.DataTexture(fogData,N,N,THREE.RGBAFormat);
 fogTex.magFilter=fogTex.minFilter=THREE.LinearFilter;fogTex.needsUpdate=true;
 function updateFog(){const all=enemyBare()||G.demo;for(let y=0;y<N;y++)for(let x=0;x<N;x++){let s=0;if(all)s=9;else for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const X=clamp(x+a,0,N-1),Y=clamp(y+b,0,N-1);s+=explored[Y*N+X]}
   const i=(y*N+x)*4;fogData[i]=Math.round(s/9*255);fogData[i+3]=255}fogTex.needsUpdate=true;fogDirty=false}
 function patch(mat,sway){
- mat.onBeforeCompile=sh=>{sh.uniforms.uFog={value:fogTex};sh.uniforms.uTime=UNI.time;sh.uniforms.uWind=UNI.wind;
+ mat.onBeforeCompile=sh=>{sh.uniforms.uFog={value:fogTex};sh.uniforms.uCloud={value:cloudTex};sh.uniforms.uCloudK=UNI.cloud;sh.uniforms.uTime=UNI.time;sh.uniforms.uWind=UNI.wind;
   sh.vertexShader='varying vec2 vFogP;uniform float uTime;uniform float uWind;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+(sway?`
   { vec3 ip=vec3(0.);\n#ifdef USE_INSTANCING\n ip=instanceMatrix[3].xyz;\n#endif
     float h=max(position.y-.22,0.);transformed.x+=sin(uTime*1.7+ip.x*1.3+ip.z*.7)*h*.055*uWind;transformed.z+=cos(uTime*1.3+ip.z)*h*.035*uWind;}`:'')).replace('#include <project_vertex>',`#include <project_vertex>
   { vec4 wp=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wp=instanceMatrix*wp;\n#endif
     wp=modelMatrix*wp;vFogP=wp.xz; }`);
-  sh.fragmentShader='varying vec2 vFogP;uniform sampler2D uFog;\n'+sh.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
+  sh.fragmentShader='varying vec2 vFogP;uniform sampler2D uFog;uniform sampler2D uCloud;uniform float uCloudK;uniform float uTime;\n'+sh.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
   { vec2 u=vFogP/64.;float f=texture2D(uFog,clamp(u,.008,.992)).r;f=smoothstep(.05,.85,f);
-    if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)f*=.45;gl_FragColor.rgb*=f; }`)};
+    if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)f*=.45;{ float cl=texture2D(uCloud,vFogP/34.+vec2(uTime*.011,uTime*.006)).r;gl_FragColor.rgb*=1.-uCloudK*smoothstep(.15,.85,cl); }
+    { float l=dot(gl_FragColor.rgb,vec3(.299,.587,.114));vec3 col=mix(vec3(l),gl_FragColor.rgb,1.17);col=mix(col,col*col*(3.-2.*col),.12)*1.04;gl_FragColor.rgb=col*mix(vec3(.96,.99,1.06),vec3(1.05,1.01,.94),smoothstep(.15,.7,l)); }
+    gl_FragColor.rgb*=f; }`)};
  mat.customProgramCacheKey=()=>'fog'+(sway?'s':'');return mat}
 /* texturas procedurais */
 function canvasOf(n,fn){const c=document.createElement('canvas');c.width=c.height=n;fn(c.getContext('2d'),n);return c}

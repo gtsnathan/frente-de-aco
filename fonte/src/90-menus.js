@@ -14,12 +14,14 @@ function help(){showOv(`<h2>COMO JOGAR</h2><ul class="help">
  <li><b>Arraste</b> o mapa para mover a câmera; <b>pinça</b> para zoom.</li>
  <li><b>Toque numa unidade</b> para selecionar; toque duplo pega todas do mesmo tipo na tela.</li>
  <li>Com unidades selecionadas, toque no chão para mover ou no inimigo para atacar.</li>
+ <li><b>Poços de petróleo</b>: leve infantaria ou jipe até eles para capturar e ganhar suprimentos sem parar.</li>
+ <li><b>Gire a câmera</b> com os botões ⟲ ⟳ (ou girando dois dedos).</li>
  <li><b>Caixa</b>: arraste para selecionar um grupo. <b>Atacar</b>: avança atacando tudo no caminho.</li>
  <li>Toque num Quartel ou Fábrica e depois no chão para definir o <b>ponto de encontro</b>.</li>
  <li>Estrutura selecionada: <b>Reparar</b> gasta suprimentos; <b>Vender</b> devolve metade.</li>
  <li>Caminhões coletam caixas de suprimento e levam ao Depósito. Geradores mantêm as defesas ligadas.</li>
  <li>Bazuca e canhões destroem blindados; metralhadoras destroem infantaria; artilharia acerta de longe; médicos curam a infantaria.</li>
- <li>No PC: arraste com o mouse para selecionar, WASD move, roda dá zoom, F muda a velocidade.</li></ul><div class="row"><button class="btn" id="bk">Voltar</button></div>`);on('bk',menu)}
+ <li>No PC: arraste com o mouse para selecionar, WASD move, Q/E giram, roda dá zoom, T seleciona todos, G avança atacando, F muda a velocidade.</li></ul><div class="row"><button class="btn" id="bk">Voltar</button></div>`);on('bk',menu)}
 function campList(s){const C=CAMP[s];showOv(`<h2>${C.n.toUpperCase()}</h2><p class="sub">${C.span}</p><div class="mlist">${C.m.map((m,i)=>`<button class="mi" data-i="${i}" ${i>save[s]?'disabled':''}><span class="n">${i+1}</span><span class="t">${m.name}<small>${m.place} · ${m.date}</small></span><span class="s">${i<save[s]?'Concluída':i>save[s]?'Bloqueada':''}</span></button>`).join('')}</div><div class="row"><button class="btn alt" id="bk">Voltar</button></div>`);
  document.querySelectorAll('.mi').forEach(b=>b.onclick=()=>brief(s,+b.dataset.i));on('bk',menu)}
 let pickD=1;

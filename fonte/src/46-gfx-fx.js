@@ -81,7 +81,7 @@ let weather='clear',bolt=0;
 const WX={clear:{sun:1,hemi:1,wind:1},rain:{sun:.55,hemi:.9,wind:1.8,line:1,n:900,vel:[1.5,-13,.6],col:0xbcd6ee,a:.42,len:.42},storm:{sun:.35,hemi:.75,wind:3,line:1,n:2000,vel:[3.5,-16,1],col:0xbcd6ee,a:.5,len:.55},
  mist:{sun:.6,hemi:1.15,wind:.4,n:260,vel:[.35,0,.15],col:0xd8dedc,a:.08,size:3.4,box:2},snow:{sun:.85,hemi:1,wind:1,n:900,vel:[.35,-1.1,.2],col:0xffffff,a:.85,size:.085,sway:.25},
  blizzard:{sun:.55,hemi:1,wind:3,n:2400,vel:[3.5,-2.2,1.2],col:0xffffff,a:.85,size:.09,sway:.3},dust:{sun:.7,hemi:1,wind:3,n:700,vel:[5,-.3,1.5],col:0xd8b477,a:.3,size:.22,sway:.2,box:2.5}};
-function setWeather(w){weather=WX[w]?w:'clear';const c=WX[weather];rainObj.visible=!!c.line;snowObj.visible=!c.line&&!!c.n;UNI.wind.value=c.wind;
+function setWeather(w){weather=WX[w]?w:'clear';const c=WX[weather];rainObj.visible=!!c.line;snowObj.visible=!c.line&&!!c.n;UNI.wind.value=c.wind;UNI.cloud.value=weather==='clear'?.3:weather==='storm'?.34:.16;
  if(c.n){const n=Math.round(c.n*Math.min(1,Q.part));(c.line?rainObj:snowObj).geometry.setDrawRange(0,c.line?n*2:n);wUni.vel.value.set(...c.vel);wUni.color.value.set(c.col);wUni.alpha.value=c.a;wUni.len.value=c.len||.3;wUni.size.value=c.size||.06;wUni.sway.value=c.sway||0;wUni.box.value.set(34,c.box||9,34)}}
 function stepWeather(dt){const c=WX[weather];wUni.center.value.set(cam.x/T,0,cam.y/T);wUni.scale.value=PPU*renderer.getPixelRatio();
  if(weather==='storm'){bolt-=dt;if(bolt<-6-Math.random()*8){bolt=.22;sfx('boom')}}else bolt=0;

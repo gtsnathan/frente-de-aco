@@ -17,8 +17,10 @@ Na aba **Actions → Gerar APK** (roda sozinho quando o `index.html` muda, ou to
 Para a Play Store é preciso um AAB assinado com chave própria.
 
 ## Controles
-Celular: arraste move a câmera, pinça dá zoom, toque seleciona e dá ordens.
-PC: arrastar seleciona, botão direito arrasta a câmera, WASD move, roda dá zoom, F velocidade, P pausa.
+Celular: arraste move a câmera, pinça dá zoom, ⟲ ⟳ (ou girar dois dedos) giram, toque seleciona e dá ordens.
+PC: arrastar seleciona, botão direito arrasta a câmera, WASD move, `Q`/`E` giram, roda dá zoom, `T` seleciona todos, `G` avança atacando, `X` para, `F` velocidade, `P` pausa.
+
+Poços de petróleo: leve infantaria ou jipe até eles para capturar e receber suprimentos.
 
 ## Alterar o código
 Em `fonte/`: `npm install` e `node build.mjs --release` (gera `fonte/dist/index.html`).
