@@ -1,0 +1,27 @@
+<div id="load">FRENTE DE AÇO<i></i></div>
+<div id="app">
+ <div id="view"><canvas id="cv"></canvas><canvas id="fx2d"></canvas></div>
+ <div class="hud" id="res"><svg viewBox="0 0 24 24"><path d="M12 2 2 7v10l10 5 10-5V7zm0 2.3 6.8 3.4L12 11 5.2 7.7zM4 9.4l7 3.5v6.6l-7-3.5zm9 10.1v-6.6l7-3.5V16z"/></svg>
+  <div class="cr"><span id="cr">0</span><small>suprimentos</small></div><div class="pw"><div class="pwbar"><i id="pwu"></i></div><small id="pwt">Energia</small></div></div>
+ <div class="hud" id="btns"><button class="ib" id="bSpd" aria-label="Velocidade">1x</button>
+  <button class="ib" id="bSnd" aria-label="Som"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg></button>
+  <button class="ib" id="bPause" aria-label="Pausar"><svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button></div>
+ <div class="hud" id="obj"><div id="objt"></div><div id="threat"></div></div>
+ <div class="hud" id="selinfo"></div>
+ <div class="hud" id="mmw"><canvas id="mm" width="256" height="256"></canvas><div id="noradar">SEM<br>RÁDIO</div></div>
+ <div id="toast"></div><div id="fps" hidden></div>
+ <aside id="side">
+  <div class="tabs"><button data-tab="s" class="on">Estruturas</button><button data-tab="u">Unidades</button></div>
+  <div id="grid"></div>
+  <div id="placebar" hidden><span>Toque no mapa para mirar, toque de novo para construir</span><button id="aCancel">Cancelar</button></div>
+  <div class="acts" id="acts">
+   <button id="aAll"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg>Todos</button>
+   <button id="aBox"><svg viewBox="0 0 24 24"><path d="M3 3h6v2H5v4H3zm12 0h6v6h-2V5h-4zM3 15h2v4h4v2H3zm16 0h2v6h-6v-2h4z"/></svg>Caixa</button>
+   <button id="aAm"><svg viewBox="0 0 24 24"><path d="M11 2h2v3a7 7 0 0 1 6 6h3v2h-3a7 7 0 0 1-6 6v3h-2v-3a7 7 0 0 1-6-6H2v-2h3a7 7 0 0 1 6-6zm1 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg>Atacar</button>
+   <button id="aStop"><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>Parar</button>
+   <button id="aRep" hidden>Reparar</button><button id="aSell" hidden>Vender</button>
+   <button id="aDes"><svg viewBox="0 0 24 24"><path d="m6 4.6 6 6 6-6L19.4 6l-6 6 6 6-1.4 1.4-6-6-6 6L4.6 18l6-6-6-6z"/></svg>Soltar</button>
+  </div>
+ </aside>
+ <div id="ov" hidden><div class="card" id="ovc"></div></div>
+</div>

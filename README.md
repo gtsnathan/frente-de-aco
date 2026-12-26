@@ -1,41 +1,26 @@
 # Frente de Aço
 
-RTS 3D de navegador ambientado na Segunda Guerra, no estilo dos clássicos de estratégia dos anos 90. Escolha Aliados ou Eixo, produza infantaria, tanques e artilharia, capture poços de petróleo e destrua o QG inimigo. Funciona no PC e no celular (Three.js).
+RTS 3D da Segunda Guerra Mundial para navegador e Android: 9 missões (Aliados e Eixo), Escaramuça, clima, eventos aleatórios e dificuldade progressiva.
 
-> A versão 2D anterior continua no histórico do Git (commit `1dcaa81`).
+## Arquivos do site (na raiz)
+`index.html` (o jogo inteiro), `sw.js`, `manifest.webmanifest`, `icon.png`, `wrangler.jsonc`, `.assetsignore`.
 
-## Como jogar
+A versão 3D anterior está no ramo `backup-3d-anterior`.
 
-- **PC:** clique ou arraste para selecionar, botão direito move ou ataca, duplo clique pega todas do mesmo tipo. WASD ou setas movem a câmera, `Q`/`E` giram, roda do mouse dá zoom.
-- **Celular:** toque numa unidade para selecionar (toque duplo pega todas do mesmo tipo), toque no chão para mover e no inimigo para atacar. Um dedo arrasta a câmera, pinça dá zoom.
-- **Atalhos:** `1` `2` `3` produzem infantaria, tanque e artilharia, `T` seleciona todas as tropas, `P` pausa, `Espaço` volta para a base, `Esc` limpa a seleção.
-- Cada poço de petróleo capturado aumenta a renda. Infantaria é fraca contra tanques; artilharia tem alcance longo e dano em área.
+## Cloudflare
+Importe o repositório em Workers & Pages. Build command vazio, deploy command `npx wrangler deploy`.
 
-## Estrutura
+## APK pelo GitHub Actions
+Na aba **Actions → Gerar APK** (roda sozinho quando o `index.html` muda, ou toque em **Run workflow**), baixe o artefato `frente-de-aco-apk`, extraia o .zip e instale o `frente-de-aco.apk` (permita "instalar apps desconhecidos").
 
-```
-index.html          o jogo inteiro (HTML + CSS + JS; carrega o Three.js r128 do cdnjs)
-wrangler.jsonc      configuração do Cloudflare Workers (assets estáticos)
-.assetsignore       arquivos que não vão para o site
-```
+É um APK de teste (debug). Cada compilação usa uma chave nova: para atualizar, desinstale o anterior (o progresso é apagado).
+Para a Play Store é preciso um AAB assinado com chave própria.
 
-## Publicar no Cloudflare Workers
+## Controles
+Celular: arraste move a câmera, pinça dá zoom, toque seleciona e dá ordens.
+PC: arrastar seleciona, botão direito arrasta a câmera, WASD move, roda dá zoom, F velocidade, P pausa.
 
-**Pelo painel (recomendado):** Cloudflare → Workers & Pages → Create → Import a repository → escolha este repositório. Deixe o comando de build vazio e o deploy como `npx wrangler deploy`. Cada `git push` publica de novo.
+## Alterar o código
+Em `fonte/`: `npm install` e `node build.mjs --release` (gera `fonte/dist/index.html`).
 
-**Pela linha de comando:**
-
-```bash
-npx wrangler login
-npx wrangler deploy
-```
-
-O jogo fica em `https://frente-de-aco.<seu-subdominio>.workers.dev/`.
-
-## Rodar localmente
-
-Basta abrir `index.html` no navegador, ou:
-
-```bash
-npx wrangler dev
-```
+Bibliotecas: Three.js (MIT). Fontes Black Ops One e Chakra Petch (SIL OFL).

@@ -1,0 +1,74 @@
+name: Gerar APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ['index.html', '.github/workflows/apk.yml']
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+
+      - name: Montar projeto Android
+        run: |
+          mkdir -p app/www && cp index.html app/www/
+          cd app
+          npm init -y > /dev/null
+          npm install @capacitor/core@8 @capacitor/android@8
+          npm install -D @capacitor/cli@8
+          cat > capacitor.config.json <<'JSON'
+          { "appId": "br.com.gtsnathan.frentedeaco", "appName": "Frente de Aço", "webDir": "www", "backgroundColor": "#07090a" }
+          JSON
+          npx cap add android
+
+          # tela cheia (esconde as barras do Android)
+          cat > android/app/src/main/java/br/com/gtsnathan/frentedeaco/MainActivity.java <<'JAVA'
+          package br.com.gtsnathan.frentedeaco;
+
+          import android.view.WindowManager;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onWindowFocusChanged(boolean hasFocus) {
+                  super.onWindowFocusChanged(hasFocus);
+                  if (!hasFocus) return;
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+                  c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                  c.hide(WindowInsetsCompat.Type.systemBars());
+              }
+          }
+          JAVA
+
+          # ícone do app
+          if [ -f ../icon.png ]; then
+            for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+              dir=android/app/src/main/res/mipmap-${d%:*}
+              convert ../icon.png -resize ${d#*:}x${d#*:} $dir/ic_launcher.png
+              cp $dir/ic_launcher.png $dir/ic_launcher_round.png
+              cp $dir/ic_launcher.png $dir/ic_launcher_foreground.png
+            done
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          fi
+          npx cap sync android
+
+      - name: Compilar APK
+        run: cd app/android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+
+      - name: Renomear
+        run: cp app/android/app/build/outputs/apk/debug/app-debug.apk frente-de-aco.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frente-de-aco-apk
+          path: frente-de-aco.apk
